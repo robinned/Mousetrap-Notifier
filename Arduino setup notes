@@ -1,0 +1,5 @@
+- Follow guide for Sparkfun Redboard Turbo arduino setup
+- Program needs SD library (should be in library manager already)
+- Program needs EthernetLarge library (nonstandard - find at https://github.com/OPEnSLab-OSU/EthernetLarge)
+- Program needs SSL_client library (nonstandard - find at https://github.com/OPEnSLab-OSU/SSLClient)
+- The way the SSL_client library verifies SSL certificates requires "trust anchors" these are in the file "trust_anchors.h" I don't know if these will eventually stop working, so refer to https://github.com/OPEnSLab-OSU/SSLClient/blob/master/TrustAnchors.md to remake them if that happens
