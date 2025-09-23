@@ -18,6 +18,9 @@
 
 #define BTN_PIN A0
 
+#define SPI_CS_PIN 10
+#define SEED_PIN A5 //used for pseudo-random seeding
+
 extern const int trap_pins[];
 
 #endif /* ifndef HW_DEFS_H */

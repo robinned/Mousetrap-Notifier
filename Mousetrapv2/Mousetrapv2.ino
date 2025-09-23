@@ -24,7 +24,7 @@ System notes
 #include <SPI.h>
 #include <SD.h>
 #include <EthernetLarge.h>
-#include <SSLClient.h>
+#include <SSLClient_RTURBO.h>
 #include "trust_anchors.h"
 #include "logger.h"
 #include "hw_defs.h"
@@ -57,6 +57,9 @@ static struct service_report do_servicer(struct service_report (*servicer)(void)
 //! Trap pin numbers. indexed by trap
 const int trap_pins[] = { 9, 3, 2, 5, 6, 7, 8 };
 
+
+
+
 //! Soft time target for when the main loop should start again
 unsigned long reservice_time;
 
@@ -64,26 +67,44 @@ unsigned long reservice_time;
  * @brief: Arduino built-in setup function. Runs once
  */
 void setup() {
+  pinMode(LED_R_PIN, OUTPUT);
+  pinMode(LED_Y_PIN, OUTPUT);
+  pinMode(LED_G_PIN, OUTPUT);
+
+  //indicate setup start
+  digitalWrite(LED_R_PIN, 1);
+  digitalWrite(LED_Y_PIN, 1);
+  digitalWrite(LED_G_PIN, 1);
+  
   logger_setup(LOG_SER_F);
   logger_start();
   delay(1000);
-  trap_setup_all(TRAP_CKT_SHORT);
+  trap_setup_all(TRAP_CKT_OPEN);
+  
+  //indicate setup end
+  digitalWrite(LED_R_PIN, 0);
+  digitalWrite(LED_Y_PIN, 0);
+  digitalWrite(LED_G_PIN, 0);
 }
 
 /**
  * @brief: Arduino built-in loop function. Repeats infinitely
  */
 void loop() {
-  reservice_time = millis() + LOOP_TIME;
-  logger_log("Loop started");
+  digitalWrite(LED_G_PIN, HIGH); //indicate loop start
 
-  logger_log("Calling trap servicer");
+  reservice_time = millis() + LOOP_TIME;
+  // logger_log("Loop started");
+
+  // logger_log("Calling trap servicer");
   do_servicer(trap_servicer);
 
-
+  digitalWrite(LED_G_PIN, LOW); //indicate loop end
+  digitalWrite(LED_Y_PIN, HIGH); //indicate sleep start
   while(millis() < reservice_time) {
     delay(100);
   }
+  digitalWrite(LED_Y_PIN, LOW); //indicate sleep end
 }
 
 struct service_report do_servicer(struct service_report (*servicer)(void)) {
@@ -92,7 +113,7 @@ struct service_report do_servicer(struct service_report (*servicer)(void)) {
   report = servicer();
   servicer_reservice_time = millis() + report.time_to_next;
   reservice_time = min(servicer_reservice_time, reservice_time);
-  logger_partial("Servicer reported: ");
-  logger_log(report.report_summary);
+//  logger_partial("Servicer reported: ");
+//  logger_log(report.report_summary);
 }
 

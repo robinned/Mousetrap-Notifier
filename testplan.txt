@@ -1,0 +1,3 @@
+startup with no shield
+   goes to panic (log should show shield not found error)
+
