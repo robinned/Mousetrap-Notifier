@@ -3,6 +3,7 @@
 #include "trap.h"
 #include "hw_defs.h"
 #include "logger.h"
+#include "WebQueue.h"
 
 #define Serial SerialUSB
 
@@ -22,6 +23,9 @@ static struct trap_timer timers[NUM_TRAPS];
 //gets state of trap (armed is 1 / triggered is 0)
 static bool trap_state(int i);
 
+//trap web queue requests
+struct WQ_item trap_requests[NUM_TRAPS];
+
 int trap_setup_all(enum trap_ckt_state set_armed_on) {
   logger_log("Setting up traps...");
   armed_on = set_armed_on;
@@ -40,6 +44,11 @@ int trap_setup_all(enum trap_ckt_state set_armed_on) {
     logger_partial(" armed?: ");
     states[i] = trap_state(i);
     logger_log(itoa(states[i], tmp, 10));
+
+    //temporary until SD card is implemented
+    strcpy(trap_requests[i].whook_id, "1365785394712547350");
+    strcpy(trap_requests[i].whook_tok, "ao13wRX4ivIZ-i8QmVO1bTSp14Xb_KhooZzV2-4opmFn-rUyqvjZU2ituw-62iM3RfIh");
+    sprintf(trap_requests[i].message, "mouse caught in Trap %d", i);
   }
 }
 
@@ -70,9 +79,7 @@ struct service_report trap_servicer(void) {
         char tmp[2];
         logger_partial("Mouse catch detected on trap ");
         logger_log(itoa(i, tmp, 10));
-
-        //TODO: add an event to the web queue
-
+        WQ_add(&trap_requests[i]);
       } else {
         char tmp[2];
         logger_partial("false trigger on trap ");

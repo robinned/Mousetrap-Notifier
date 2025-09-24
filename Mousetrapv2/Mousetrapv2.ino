@@ -62,10 +62,6 @@ const int trap_pins[] = { 9, 3, 2, 5, 6, 7, 8 };
 //! Soft time target for when the main loop should start again
 unsigned long reservice_time;
 
-//temp
-struct WQ_item temp;
-struct WQ_item temp2;
-
 /**
  * @brief: Arduino built-in setup function. Runs once
  */
@@ -130,7 +126,7 @@ static void halt() {
   while (1) {
     digitalWrite(LED_R_PIN, 1);
     delay(1000);
-    digitalWrite(LED_R_PIN, 0)
+    digitalWrite(LED_R_PIN, 0);
     delay(1000);
   }
 }

@@ -15,8 +15,8 @@ enum WQ_item_state {
 //! Web event queue item
 struct WQ_item {
   char whook_id[21];     //!< Webhook id as encoded in webhook URL
-  char whook_tok[2000];  //!< Webhook token as encoded in webhook URL (2000 byte size is arbitrary. should be sufficient)
-  char message[2001];    //!< message to be sent
+  char whook_tok[1000];  //!< Webhook token as encoded in webhook URL (2000 byte size is arbitrary. should be sufficient)
+  char message[1001];    //!< message to be sent
   enum WQ_item_state state;    //!< state of queue item
   struct WQ_item *next;
 };
