@@ -1,0 +1,5 @@
+Messages.txt
+  Messages that different trap triggers should send. First line is for trap 0, second for trap 2, and so on.
+
+Links.txt
+  Webhook links. First line is for trap 0, second for trap 2, and so on.
