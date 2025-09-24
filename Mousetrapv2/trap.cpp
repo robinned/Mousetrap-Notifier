@@ -1,9 +1,11 @@
+#include "USB/USBAPI.h"
 #include "delay.h"
 #include <Arduino.h>
 #include "trap.h"
 #include "hw_defs.h"
 #include "logger.h"
 #include "WebQueue.h"
+#include "SD_local.h"
 
 #define Serial SerialUSB
 
@@ -11,6 +13,9 @@ struct trap_timer {
   bool active;        //if timer is active
   unsigned long end;  //when timer is done
 };
+
+//helper for trap_setup_all
+static bool read_SD();
 
 //state of trap - false means trap triggered, true means trap armed
 static bool states[NUM_TRAPS];
@@ -44,12 +49,35 @@ int trap_setup_all(enum trap_ckt_state set_armed_on) {
     logger_partial(" armed?: ");
     states[i] = trap_state(i);
     logger_log(itoa(states[i], tmp, 10));
-
-    //temporary until SD card is implemented
-    strcpy(trap_requests[i].whook_id, "1365785394712547350");
-    strcpy(trap_requests[i].whook_tok, "ao13wRX4ivIZ-i8QmVO1bTSp14Xb_KhooZzV2-4opmFn-rUyqvjZU2ituw-62iM3RfIh");
-    sprintf(trap_requests[i].message, "mouse caught in Trap %d", i);
   }
+  if(read_SD()) {
+    return 0;
+  }
+  return 2;
+}
+
+static bool read_SD() {
+  for (int i = 0; i < NUM_TRAPS; i++) {
+    bool tmp = true;
+    tmp = tmp && SDLOC_readUntil(trap_requests[i].whook_id, '\n', sizeof(trap_requests[i].whook_id) - 1, ID_FILE);
+    tmp = tmp && SDLOC_readUntil(trap_requests[i].whook_tok, '\n', sizeof(trap_requests[i].whook_tok) - 1, TOKEN_FILE);
+    tmp = tmp && SDLOC_readUntil(trap_requests[i].message, '\n', sizeof(trap_requests[i].message) - 1, MESSAGE_FILE);
+    if (!tmp) {
+      logger_log("One or more files is poorly formatted");
+      return false;
+    }
+  }
+  for (int i = 0; i < NUM_TRAPS; i++) {
+    SerialUSB.print("Trap ");
+    SerialUSB.println(i);
+    SerialUSB.print("  ID: ");
+    SerialUSB.println(trap_requests[i].whook_id);
+    SerialUSB.print("  Token: ");
+    SerialUSB.println(trap_requests[i].whook_tok);
+    SerialUSB.print("  Message: ");
+    SerialUSB.println(trap_requests[i].message);
+  }
+  return true;
 }
 
 struct service_report trap_servicer(void) {
@@ -89,7 +117,7 @@ struct service_report trap_servicer(void) {
   }
 
   //update states variable
-  for(int i = 0; i < NUM_TRAPS; i++) {
+  for (int i = 0; i < NUM_TRAPS; i++) {
     states[i] = trap_state(i);
   }
 

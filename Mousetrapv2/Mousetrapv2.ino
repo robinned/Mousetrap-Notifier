@@ -31,6 +31,7 @@ System notes
 #include "trap.h"
 #include "Service.h"
 #include "WebQueue.h"
+#include "SD_local.h"
 
 /**
  * @file Mousetrapv2.ino
@@ -78,6 +79,12 @@ void setup() {
   logger_setup(LOG_SER_F);
   logger_start();
   delay(1000);
+  if(SDLOC_setup() == 2) {
+    halt();
+  }
+
+  
+
   if(trap_setup_all(TRAP_CKT_OPEN) == 2) {
     halt();
   }
@@ -118,11 +125,13 @@ struct service_report do_servicer(struct service_report (*servicer)(void)) {
   report = servicer();
   servicer_reservice_time = millis() + report.time_to_next;
   reservice_time = min(servicer_reservice_time, reservice_time);
-  logger_partial("Servicer reported: ");
-  logger_log(report.report_summary);
+  // logger_partial("Servicer reported: ");
+  // logger_log(report.report_summary);
 }
 
 static void halt() {
+  digitalWrite(LED_G_PIN, 0);
+  digitalWrite(LED_Y_PIN, 0);
   while (1) {
     digitalWrite(LED_R_PIN, 1);
     delay(1000);
