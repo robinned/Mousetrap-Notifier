@@ -30,6 +30,7 @@ System notes
 #include "hw_defs.h"
 #include "trap.h"
 #include "Service.h"
+#include "WebQueue.h"
 
 /**
  * @file Mousetrapv2.ino
@@ -50,18 +51,20 @@ System notes
 #define Serial SerialUSB
 
 #define LOOP_TIME 30000
-#define min(a,b) ((a)<(b)?(a):(b))
+#define min(a, b) ((a) < (b) ? (a) : (b))
 
 static struct service_report do_servicer(struct service_report (*servicer)(void));
+static void halt();
 
 //! Trap pin numbers. indexed by trap
 const int trap_pins[] = { 9, 3, 2, 5, 6, 7, 8 };
 
-
-
-
 //! Soft time target for when the main loop should start again
 unsigned long reservice_time;
+
+//temp
+struct WQ_item temp;
+struct WQ_item temp2;
 
 /**
  * @brief: Arduino built-in setup function. Runs once
@@ -75,12 +78,17 @@ void setup() {
   digitalWrite(LED_R_PIN, 1);
   digitalWrite(LED_Y_PIN, 1);
   digitalWrite(LED_G_PIN, 1);
-  
+
   logger_setup(LOG_SER_F);
   logger_start();
   delay(1000);
-  trap_setup_all(TRAP_CKT_OPEN);
-  
+  if(trap_setup_all(TRAP_CKT_OPEN) == 2) {
+    halt();
+  }
+  if(WQ_setup() == 2) {
+    halt();
+  }
+
   //indicate setup end
   digitalWrite(LED_R_PIN, 0);
   digitalWrite(LED_Y_PIN, 0);
@@ -91,7 +99,7 @@ void setup() {
  * @brief: Arduino built-in loop function. Repeats infinitely
  */
 void loop() {
-  digitalWrite(LED_G_PIN, HIGH); //indicate loop start
+  digitalWrite(LED_G_PIN, HIGH);  //indicate loop start
 
   reservice_time = millis() + LOOP_TIME;
   // logger_log("Loop started");
@@ -99,12 +107,13 @@ void loop() {
   // logger_log("Calling trap servicer");
   do_servicer(trap_servicer);
 
-  digitalWrite(LED_G_PIN, LOW); //indicate loop end
-  digitalWrite(LED_Y_PIN, HIGH); //indicate sleep start
-  while(millis() < reservice_time) {
+  // logger_log("Calling Web Queue servicer");
+  do_servicer(WQ_servicer);
+
+  digitalWrite(LED_G_PIN, LOW);  //indicate loop end
+  while (millis() < reservice_time) {
     delay(100);
   }
-  digitalWrite(LED_Y_PIN, LOW); //indicate sleep end
 }
 
 struct service_report do_servicer(struct service_report (*servicer)(void)) {
@@ -113,7 +122,15 @@ struct service_report do_servicer(struct service_report (*servicer)(void)) {
   report = servicer();
   servicer_reservice_time = millis() + report.time_to_next;
   reservice_time = min(servicer_reservice_time, reservice_time);
-//  logger_partial("Servicer reported: ");
-//  logger_log(report.report_summary);
+  logger_partial("Servicer reported: ");
+  logger_log(report.report_summary);
 }
 
+static void halt() {
+  while (1) {
+    digitalWrite(LED_R_PIN, 1);
+    delay(1000);
+    digitalWrite(LED_R_PIN, 0)
+    delay(1000);
+  }
+}

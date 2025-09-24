@@ -1,3 +1,6 @@
+#include "delay.h"
+#include <cstring>
+#include "avr/pgmspace.h"
 #include <SSLClient_RTURBO.h>
 #include <Arduino.h>
 #include <EthernetLarge.h>
@@ -10,12 +13,20 @@
 
 #define Serial SerialUSB
 
-//! MAC address. Must be chosen - the W5100 board does not come with one.
+// MAC address. Must be chosen - the W5100 board does not come with one.
 byte mac[] = { 0xDE, 0xAD, 0xBE, 0xEF, 0xFE, 0xED };
 
 static struct WQ_item *head = NULL;
 
 static struct WQ_item *WQ_pop();
+
+//helpers for WQ_servicer
+static void handle_new(struct service_report *report);
+static void handle_connected(struct service_report *report);
+
+//mostly hard-coded POST request to execute webhook
+static void sendMessage(const char msg[], const char id[], const char token[]);
+
 
 static EthernetClient base_client;
 static SSLClient client(
@@ -30,6 +41,8 @@ static SSLClient client(
 int WQ_setup() {
   bool DHCP_success;
   bool shield_present;
+
+  Ethernet.init(SPI_CS_PIN);
 
   logger_log("Starting Ethernet with DHCP");
   DHCP_success = Ethernet.begin(mac);
@@ -51,13 +64,16 @@ int WQ_setup() {
 }
 
 void WQ_add(struct WQ_item *item) {
+  item->state = NEW;
+  item->next = NULL;
   if (head == NULL) {
     head = item;
   } else {
-    struct WQ_item *a;
-    for (a = head; a->next == NULL; a = a->next)
+    struct WQ_item *a = head;
+    for (a = head; a->next != NULL; a = a->next)
       ;
     a->next = item;
+    delay(2000);
   }
 }
 
@@ -67,17 +83,96 @@ static struct WQ_item *WQ_pop() {
   }
   struct WQ_item *ret = head;
   head = head->next;
+  return ret;
 }
 
 struct service_report WQ_servicer(void) {
   struct service_report report;
 
-  //check if anything in queue
-
-  memcpy(report.report_summary, "Web Queue serviced successfully", 32);
-  report.service_success = true;
-  report.time_to_next = 3000;  //TODO put a non-arbitrary time here
+  if (head == NULL) {  //if queue is empty
+    strcpy(report.report_summary, "Nothing in Web Queue");
+    report.service_success = true;
+    report.time_to_next = 100000;  //nothing in the queue, so nothing that has a callback time requirement
+  } else {
+    switch (head->state) {
+      case NEW:
+        handle_new(&report);
+        break;
+      case CONNECTED:
+        handle_connected(&report);
+        break;
+      case DONE:
+        //if the program works right, this should never happen
+        logger_log("item in DONE state found in web queue");
+        while(1); //halt execution
+    }
+  }
   return report;
+}
+
+static void handle_new(struct service_report *report) {
+  /* 
+    client.connect may hang indefinitely under rare conditions.
+    I do not have the will to modify the library so the function
+    has a timeout, so instead the yellow LED indicates when
+    client.connect is being called.
+  */
+  digitalWrite(LED_Y_PIN, HIGH);  //indicate SSL connecting start
+
+  if (client.connect("discord.com", 443)) {
+    sendMessage(head->message, head->whook_id, head->whook_tok);
+    head->state = CONNECTED;  //advance state
+    strcpy(report->report_summary, "Successfully established SSL connection and sent POST request");
+    report->service_success = true;
+    report->time_to_next = 5000;  //5s should be sufficient before checking if connection closed
+  } else {
+    strcpy(report->report_summary, "SSL connection could not be established");
+    report->service_success = false;
+    report->time_to_next = 1000;  //give it a sec and try again.
+  }
+
+  digitalWrite(LED_Y_PIN, LOW);  //indicate SSL connecting end
+}
+static void handle_connected(struct service_report *report) {
+  if (client.connected()) {
+
+    //flush read buffer
+    while(client.available()) {
+      client.read();
+    }
+    
+    strcpy(report->report_summary, "SSL still connected");
+    report->service_success = true;
+    report->time_to_next = 1000;  //give it a second;
+  } else {
+    client.stop();
+    head->state = DONE;
+    WQ_pop();
+    strcpy(report->report_summary, "SSL session terminated. Queue item done!");
+    report->service_success = true;
+    report->time_to_next = 0;
+  }
+}
+
+static void sendMessage(const char msg[], const char id[], const char token[]) {
+  client.print("POST /api/webhooks/");
+  client.print(id);
+  client.print("/");
+  client.print(token);
+  client.println("?wait=true HTTP/1.1");
+  client.println("User-Agent: SSLClientOverEthernet");
+  client.print("Host: ");
+  client.println("discord.com");
+  client.println("Connection: close");
+  client.println("Content-Type: application/json");
+  client.print("Content-Length: ");
+  client.println(strlen(msg) + 15);
+  client.println("");
+  client.print("{\"content\": \"");
+  client.print(msg);
+  client.println("\"}");
+  client.println();
+  client.flush();  //Sends buffered message
 }
 
 /*

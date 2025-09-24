@@ -110,3 +110,14 @@ bool tryCloseConnection() {
     return false;
   }
 }
+
+//unutilized function, but the code might be useful later.
+// void waitForResponse() {
+//   int len = client.available();
+//   if(len > 0) {
+//     byte buf[80]; //80 is arbitrary
+//     len = len > 80 ? 80 : len;
+//     client.read(buf,len);
+//     SerialUSB.write(buf, len);
+//   }
+// }
