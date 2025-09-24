@@ -29,11 +29,15 @@ static struct trap_timer timers[NUM_TRAPS];
 static bool trap_state(int i);
 
 //trap web queue requests
-struct WQ_item trap_requests[NUM_TRAPS];
+static struct WQ_item trap_requests[NUM_TRAPS];
 
-int trap_setup_all(enum trap_ckt_state set_armed_on) {
+//wait time to confirm a trap catch
+static unsigned long confirm_time;
+
+int trap_setup_all(enum trap_ckt_state set_armed_on, unsigned long conf_time) {
   logger_log("Setting up traps...");
   armed_on = set_armed_on;
+  confirm_time = conf_time;
 
   for (int i = 0; i < NUM_TRAPS; i++) {
     timers[i].active = false;
@@ -50,6 +54,7 @@ int trap_setup_all(enum trap_ckt_state set_armed_on) {
     states[i] = trap_state(i);
     logger_log(itoa(states[i], tmp, 10));
   }
+
   if(read_SD()) {
     return 0;
   }
@@ -92,7 +97,7 @@ struct service_report trap_servicer(void) {
       logger_partial("Trigger edge detected on trap ");
       logger_log(itoa(i, tmp, 10));
       timers[i].active = true;
-      timers[i].end = millis() + CONFIRM_TIME;
+      timers[i].end = millis() + confirm_time;
     }
   }
 

@@ -6,7 +6,8 @@
 enum filename {
   ID_FILE,
   TOKEN_FILE,
-  MESSAGE_FILE
+  MESSAGE_FILE,
+  CONFIG_FILE
 };
 
 int SDLOC_setup();

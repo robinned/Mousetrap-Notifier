@@ -1,3 +1,4 @@
+#include "WString.h"
 #include <SPI.h>
 #include <SD.h>
 #include <Arduino.h>
@@ -14,6 +15,7 @@
 File id_file;
 File token_file;
 File message_file;
+File config_file;
 
 int SDLOC_setup() {
   logger_log("Calling SD.begin");
@@ -27,7 +29,8 @@ int SDLOC_setup() {
   logger_log("Checking for files");
   if (!SD.exists("ids.txt")
       || !SD.exists("tokens.txt")
-      || !SD.exists("messages.txt")) {
+      || !SD.exists("messages.txt")
+      || !SD.exists("config.txt")) {
     logger_log("Some files are missing");
     return 2;
   }
@@ -36,6 +39,7 @@ int SDLOC_setup() {
   id_file = SD.open("ids.txt");
   token_file = SD.open("tokens.txt");
   message_file = SD.open("messages.txt");
+  config_file = SD.open("config.txt");
   if (!id_file || !token_file || !message_file) {
     logger_log("  Couldn't open files");
     return 2;
@@ -54,6 +58,9 @@ bool SDLOC_readUntil(char *buf, char end, uint16_t nmax, enum filename fname) {
       break;
     case MESSAGE_FILE:
       file = &message_file;
+      break;
+    case CONFIG_FILE:
+      file = &config_file;
   }
 
   char cur;

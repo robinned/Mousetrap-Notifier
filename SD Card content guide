@@ -1,5 +1,11 @@
-Messages.txt
+messages.txt
   Messages that different trap triggers should send. First line is for trap 0, second for trap 2, and so on.
 
-Links.txt
+tokens.txt
   Webhook links. First line is for trap 0, second for trap 2, and so on.
+
+ids.txt
+  Webhook links. First line is for trap 0, second for trap 2, and so on.
+
+config.txt
+  line 1: Either "Armed on open" or "Armed on close"

@@ -20,8 +20,6 @@
 #include <Arduino.h>
 #include "Service.h"
 
-#define CONFIRM_TIME 10000
-
 //! possible states that the trap circuit itself could be in (open or shorted)
 enum trap_ckt_state {
   TRAP_CKT_OPEN,
@@ -31,9 +29,10 @@ enum trap_ckt_state {
 /**
  * @brief does setup for all traps
  * @param set_armed_on what condition is the trap circuit when the trap is armed
+ * @param conf_time How long a trap needs to be triggered in order to not be a false alarm
  * @return 0 for success, 1 for non-fatal fail, 2 for fatal fail
  */
-int trap_setup_all(enum trap_ckt_state set_armed_on);
+int trap_setup_all(enum trap_ckt_state set_armed_on, unsigned long conf_time);
 
 /**
  * @brief service function for traps

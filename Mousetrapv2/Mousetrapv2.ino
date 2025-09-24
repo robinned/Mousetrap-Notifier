@@ -1,26 +1,3 @@
-/*
---unorganized thoughts--
-tasks the microcontroller must do
- - DHCP maintenance
- - monitor the traps
- - handle the message queue
-
-what it do sequentially
-  on start:
-    start logger
-    get the data from the SD card
-    connect to the interwebs
-  in loop:
-    service dhcp
-    service traps
-    sevice event queue
-
-System notes
-  main just cycles through maintaining tasks
-    each task that the microcontroller must perform has a "service" function
-    the service function is expected to be called periodically, 
-*/
-
 #include <SPI.h>
 #include <SD.h>
 #include <EthernetLarge.h>
@@ -83,9 +60,23 @@ void setup() {
     halt();
   }
 
-  
+  char tmp[15];
+  if (!SDLOC_readUntil(tmp, '\n', 14, CONFIG_FILE)) {
+    logger_log("Bad formatting on 1st line of config file");
+    halt();
+  }
 
-  if(trap_setup_all(TRAP_CKT_OPEN) == 2) {
+  enum trap_ckt_state armed_on;
+  armed_on = strcmp(tmp, "Armed on open") == 0 ? TRAP_CKT_OPEN : TRAP_CKT_SHORT;
+
+  if (!SDLOC_readUntil(tmp, '\n', 14, CONFIG_FILE)) {
+    logger_log("Bad formatting on 2nd line of config file");
+    halt();
+  }
+  unsigned long confirm_time;
+  sscanf(tmp, "%lu", &confirm_time);
+
+  if(trap_setup_all(armed_on, confirm_time) == 2) {
     halt();
   }
   if(WQ_setup() == 2) {
