@@ -1,4 +1,0 @@
-var searchData=
-[
-  ['previoustime_12',['previousTime',['../Mousetrapv2_8ino.html#a844366311ce26d965b0899b9a200b26b',1,'Mousetrapv2.ino']]]
-];
